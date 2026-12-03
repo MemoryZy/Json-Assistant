@@ -1,29 +1,30 @@
 package cn.memoryzy.json.ui;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.memoryzy.json.bundle.JsonAssistantBundle;
 import cn.memoryzy.json.model.wrapper.ArrayWrapper;
 import cn.memoryzy.json.model.wrapper.JsonWrapper;
 import cn.memoryzy.json.model.wrapper.ObjectWrapper;
 import cn.memoryzy.json.ui.component.ModernTable;
-import cn.memoryzy.json.util.JsonUtil;
-import cn.memoryzy.json.util.PlatformUtil;
 import cn.memoryzy.json.util.UIUtils;
 import com.intellij.openapi.wm.IdeFocusManager;
-import com.intellij.ui.ToolbarDecorator;
+import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.ui.table.JBTable;
 import com.intellij.util.ui.JBUI;
+import com.intellij.util.ui.UIUtil;
 import com.intellij.util.ui.components.BorderLayoutPanel;
-import org.apache.commons.lang3.tuple.ImmutablePair;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 简单的表格展示
+ * 表格化 JSON（Grid 视图）的组件提供者。
+ * <p>
+ * 对象展开为「序号 / 键 / 值」，数组展开为「序号 / 首元素的键…」；
+ * 单元格保留原始值（字符串、数字、布尔、对象、数组）交给 {@link ModernTable} 渲染，以便按类型着色。
  *
  * @author Memory
  * @since 2025/5/21
@@ -31,28 +32,31 @@ import java.util.stream.Collectors;
 public class JsonGridComponentProvider {
 
     private ModernTable table;
-    private JPanel tableComponent;
-    private final boolean chineseLocale;
-    private final List<ImmutablePair<Integer, Integer>> unset = new ArrayList<>();
+    private BorderLayoutPanel tableComponent;
 
     public JsonGridComponentProvider(JsonWrapper wrapper) {
-        this.chineseLocale = PlatformUtil.isChineseLocale();
         init(wrapper);
     }
 
     private void init(JsonWrapper wrapper) {
         table = new ModernTable(createTableModel(wrapper));
-        ToolbarDecorator decorator = ToolbarDecorator.createDecorator(table)
-                .setPanelBorder(JBUI.Borders.empty())
-                .setScrollPaneBorder(JBUI.Borders.empty());
-        tableComponent = new BorderLayoutPanel().addToCenter(decorator.createPanel());
+        table.setKeyColumnIndex(isObject(wrapper) ? 1 : -1);
+        table.setEmptyText(JsonAssistantBundle.messageOnSystem("grid.empty.text"));
+
+        JScrollPane scrollPane = ScrollPaneFactory.createScrollPane(table);
+        scrollPane.setBorder(JBUI.Borders.empty());
+
+        tableComponent = new BorderLayoutPanel();
+        tableComponent.setBackground(UIUtil.getPanelBackground());
+        tableComponent.setBorder(JBUI.Borders.empty(10, 12, 12, 12));
+        tableComponent.addToCenter(scrollPane);
     }
 
     private DefaultTableModel createTableModel(JsonWrapper wrapper) {
         if (null == wrapper) return new DefaultTableModel();
 
         return wrapper.isObject()
-                // 如果是单独的对象，那么 列 1 就是标题，列 2 就是值
+                // 如果是单独的对象，那么 列 1 就是键，列 2 就是值
                 ? createObjectTable((ObjectWrapper) wrapper)
                 // 如果是数组，那么就是多列，第一行作为标题
                 : createArrayTable((ArrayWrapper) wrapper);
@@ -60,33 +64,23 @@ public class JsonGridComponentProvider {
 
     public void rebuildTable(JsonWrapper wrapper) {
         table.setModel(createTableModel(wrapper));
+        table.setKeyColumnIndex(isObject(wrapper) ? 1 : -1);
         table.resizeColumns();
         UIUtils.repaintComponent(table);
     }
 
     private DefaultTableModel createObjectTable(ObjectWrapper wrapper) {
-        String[] columns = {" ", "Key", "Value"};
-        DefaultTableModel tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                // 返回false来禁止整行编辑
-                return false;
-            }
+        String[] columns = {
+                JsonAssistantBundle.messageOnSystem("grid.column.index"),
+                JsonAssistantBundle.messageOnSystem("grid.column.key"),
+                JsonAssistantBundle.messageOnSystem("grid.column.value")
         };
+        DefaultTableModel tableModel = createDefaultModel(columns);
 
         int i = 0;
         for (Map.Entry<String, Object> entry : wrapper.entrySet()) {
-            String key = entry.getKey();
-            Object value = entry.getValue();
-            String valueStr = String.valueOf(value);
-
-            if (value instanceof ObjectWrapper || value instanceof ArrayWrapper) {
-                valueStr = JsonUtil.compressJson(value);
-            }
-
-            // 添加一行：键和对应的值
-            tableModel.addRow(new Object[]{i, key, valueStr});
-
+            // 保留原始值，交给表格按类型渲染
+            tableModel.addRow(new Object[]{i, entry.getKey(), entry.getValue()});
             i++;
         }
 
@@ -104,69 +98,67 @@ public class JsonGridComponentProvider {
                 .map(el -> (ObjectWrapper) el)
                 .collect(Collectors.toList());
 
+        String indexColumn = JsonAssistantBundle.messageOnSystem("grid.column.index");
         String[] columns;
-        String[][] data;
-        // 如果数组中不全是对象，还存在普通类型，与对象平级，那么则都显示为 toString
+        Object[][] data;
+        // 如果数组中不全是对象，还存在普通类型，与对象平级，那么统一展示为一列值
         if (objs.size() < wrapper.size()) {
-            columns = new String[]{" ", chineseLocale ? "列0" : "C0"};
-            data = new String[wrapper.size()][2];
+            columns = new String[]{indexColumn, JsonAssistantBundle.messageOnSystem("grid.column.value")};
+            data = new Object[wrapper.size()][2];
 
             for (int i = 0; i < wrapper.size(); i++) {
-                Object obj = wrapper.get(i);
-                String objStr = String.valueOf(obj);
-
-                if (obj instanceof ObjectWrapper || obj instanceof ArrayWrapper) {
-                    objStr = JsonUtil.compressJson(obj);
-                }
-
-                data[i] = new String[]{String.valueOf(i), objStr};
+                data[i] = new Object[]{i, wrapper.get(i)};
             }
 
         } else {
-            // 如果数组中有多个对象，且对象不一致，则选择字段最多的对象展示，其余无此字段的，显示 <unset>
+            // 如果数组中有多个对象，则选择首对象的字段作为表头，其余无此字段的显示为 null
             ObjectWrapper obj = (ObjectWrapper) wrapper.get(0);
             String[] originalColumns = obj.keySet().toArray(new String[0]);
             columns = new String[originalColumns.length + 1];
-            columns[0] = " ";
+            columns[0] = indexColumn;
             System.arraycopy(originalColumns, 0, columns, 1, originalColumns.length);
-            data = new String[wrapper.size()][columns.length];
+            data = new Object[wrapper.size()][columns.length];
 
             for (int i = 0; i < wrapper.size(); i++) {
                 ObjectWrapper objectWrapper = (ObjectWrapper) wrapper.get(i);
-                String[] row = new String[columns.length];
-                row[0] = Integer.toString(i);
+                Object[] row = new Object[columns.length];
+                row[0] = i;
 
                 for (int j = 1; j < columns.length; j++) {
-                    // 若后续 Map 缺少键，则值为 unset
-                    String key = columns[j];
-                    if (!objectWrapper.containsKey(key)) {
-                        // 行，列
-                        unset.add(ImmutablePair.of(i, j));
-                    }
-
-                    Object object = objectWrapper.get(key);
-                    String objStr = String.valueOf(object);
-                    if (object instanceof ObjectWrapper || object instanceof ArrayWrapper) {
-                        objStr = JsonUtil.compressJson(obj);
-                    }
-
-                    row[j] = objStr;
+                    row[j] = objectWrapper.get(columns[j]);
                 }
 
                 data[i] = row;
             }
         }
 
-        DefaultTableModel tableModel = new DefaultTableModel() {
+        DefaultTableModel tableModel = createDefaultModel();
+        tableModel.setDataVector(data, columns);
+        return tableModel;
+    }
+
+    private DefaultTableModel createDefaultModel(Object[] columns) {
+        return new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                // 返回false来禁止整行编辑
+                // 禁止整行编辑
                 return false;
             }
         };
+    }
 
-        tableModel.setDataVector(data, columns);
-        return tableModel;
+    private DefaultTableModel createDefaultModel() {
+        return new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                // 禁止整行编辑
+                return false;
+            }
+        };
+    }
+
+    private boolean isObject(JsonWrapper wrapper) {
+        return null != wrapper && wrapper.isObject();
     }
 
     public JBTable getTable() {

@@ -129,6 +129,7 @@ public class JsonAssistantToolWindowFactory implements ToolWindowFactory, DumbAw
     private List<AnAction> createTitleActions(ToolWindowEx toolWindowEx) {
         return List.of(
                 new BackToEditorViewAction(toolWindowEx),
+                new HorizontalTableAction(toolWindowEx),
                 Separator.create(),
                 new UpgradeHintAction(),
                 Separator.create(),

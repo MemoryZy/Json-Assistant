@@ -41,6 +41,13 @@ public interface ToolWindowConstant {
         String AUXILIARY_TREE_WINDOW_DISPLAY_NAME = "Tab";
     }
 
+    interface Table {
+        /**
+         * 表格工具窗口 ID（停靠在底部，用于展示横向表格）
+         */
+        String TABLE_TOOLWINDOW_ID = "JsonAssistant.ToolWindow.JsonTable";
+    }
+
     interface Search {
         String JSON_PATH_HISTORY_KEY = JsonAssistantPlugin.PLUGIN_ID_NAME + ".JsonPathHistory";
         String JMES_PATH_HISTORY_KEY = JsonAssistantPlugin.PLUGIN_ID_NAME + ".JmesPathHistory";

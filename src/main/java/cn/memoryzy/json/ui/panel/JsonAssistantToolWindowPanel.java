@@ -24,6 +24,10 @@ public class JsonAssistantToolWindowPanel extends JPanel {
     private JsonQueryComponentProvider queryProvider;
     private JsonGridComponentProvider gridProvider;
     private CombineCardLayout cardLayout;
+    /**
+     * 表格卡片当前展示的 JSON，用于切换到横向表格窗口
+     */
+    private JsonWrapper gridWrapper;
 
     public JsonAssistantToolWindowPanel(LayoutManager layout) {
         super(layout);
@@ -44,6 +48,7 @@ public class JsonAssistantToolWindowPanel extends JPanel {
             // queryProvider.requestFocusOnComponent();
 
         } else if (Objects.equals(UIUtils.JSON_GRID_CARD_NAME, cardName)) {
+            this.gridWrapper = wrapper;
             gridProvider.rebuildTable(wrapper);
             // gridProvider.requestFocusOnComponent();
         }
@@ -98,6 +103,10 @@ public class JsonAssistantToolWindowPanel extends JPanel {
 
     public CombineCardLayout getCardLayout() {
         return cardLayout;
+    }
+
+    public JsonWrapper getGridWrapper() {
+        return gridWrapper;
     }
 
     // endregion
