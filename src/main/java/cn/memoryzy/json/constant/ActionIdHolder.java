@@ -55,7 +55,7 @@ public interface ActionIdHolder {
         String EXPAND_ALL_NESTED_JSON_ACTION_ID = "JsonAssistant.Action.ExpandAllNestedJsonAction";
         String CONVERT_ALL_READABLE_TIME_ACTION_ID = "JsonAssistant.Action.ConvertAllReadableTimeAction";
 
-        String FILL_COMMENT_FROM_JAVA_ACTION_ID = "JsonAssistant.Action.FillCommentFromJavaAction";
+        String FILL_JSON_COMMENT_FROM_CLASS_ACTION_ID = "JsonAssistant.Action.FillJsonCommentFromClassAction";
     }
 
     interface Sort {

@@ -57,7 +57,7 @@ public interface ActionHolder {
         AnAction EXPAND_ALL_NESTED_JSON_ACTION = ActionManager.getInstance().getAction(ActionIdHolder.Extend.EXPAND_ALL_NESTED_JSON_ACTION_ID);
         AnAction CONVERT_ALL_READABLE_TIME_ACTION = ActionManager.getInstance().getAction(ActionIdHolder.Extend.CONVERT_ALL_READABLE_TIME_ACTION_ID);
 
-        AnAction FILL_COMMENT_FROM_JAVA_ACTION = ActionManager.getInstance().getAction(ActionIdHolder.Extend.FILL_COMMENT_FROM_JAVA_ACTION_ID);
+        AnAction FILL_JSON_COMMENT_FROM_CLASS_ACTION = ActionManager.getInstance().getAction(ActionIdHolder.Extend.FILL_JSON_COMMENT_FROM_CLASS_ACTION_ID);
     }
 
     interface Sort {

@@ -177,7 +177,8 @@ class JsonSerializer {
       case '\'': return "\\'";
       case '\\': return "\\\\";
       case '|': return String.valueOf(c);
-      case '/': return "\\/";
+      // 斜杠不转义，保持 URL、路径等文本的可读性（JSON 中 "/" 无需转义）
+      case '/': return String.valueOf(c);
       case ',': return String.valueOf(c);
       case '.': return String.valueOf(c);
       case '?': return String.valueOf(c);

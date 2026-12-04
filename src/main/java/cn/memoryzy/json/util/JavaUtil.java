@@ -12,6 +12,7 @@ import cn.memoryzy.json.enums.JsonAnnotations;
 import cn.memoryzy.json.enums.JsonConversionTarget;
 import cn.memoryzy.json.enums.LombokAnnotations;
 import cn.memoryzy.json.enums.SwaggerAnnotations;
+import cn.memoryzy.json.model.JsonCommentNode;
 import cn.memoryzy.json.service.persistent.state.SerializationState;
 import com.intellij.ide.highlighter.JavaFileType;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
@@ -202,6 +203,87 @@ public class JavaUtil {
         }
 
         return comment;
+    }
+
+    /**
+     * 构建某个 Java 类对应的注释节点树。
+     * <p>
+     * 节点的层级与 Json 一致：对象字段生成子节点，集合/数组字段生成元素子节点；
+     * 字段键名与 JavaBean 转 Json 时的规则保持一致（支持 @JsonProperty、@JSONField 等重命名注解）。
+     * 类之间互相引用时会中断递归，避免死循环。
+     *
+     * @param psiClass           Java 类
+     * @param serializationState 序列化配置
+     * @return 注释节点树，无可填充注释时 {@link JsonCommentNode#isEmpty()} 为 true
+     */
+    public static JsonCommentNode buildCommentNode(PsiClass psiClass, SerializationState serializationState) {
+        return buildCommentNode(psiClass, serializationState, new HashSet<>());
+    }
+
+    /**
+     * 递归构建注释节点
+     *
+     * @param visitedClasses 当前递归路径上已访问过的类，用于中断循环引用
+     */
+    private static JsonCommentNode buildCommentNode(PsiClass psiClass, SerializationState serializationState, Set<String> visitedClasses) {
+        JsonCommentNode node = new JsonCommentNode();
+        if (Objects.isNull(psiClass)) {
+            return node;
+        }
+
+        String qualifiedName = psiClass.getQualifiedName();
+        if (StrUtil.isNotBlank(qualifiedName) && !visitedClasses.add(qualifiedName)) {
+            return node;
+        }
+
+        Project project = psiClass.getProject();
+        try {
+            for (PsiField field : getNonStaticFields(psiClass)) {
+                // 与 JavaBean 转 Json 保持一致：transient、被序列化注解忽略的字段不参与
+                if (field.hasModifierProperty(PsiModifier.TRANSIENT) || field.hasAnnotation(PluginConstant.KOTLIN_TRANSIENT)) {
+                    continue;
+                }
+
+                String jsonKeyName = getAnnotationJsonKeyName(field, serializationState);
+                if (Objects.equals(JsonAssistantPlugin.PLUGIN_ID_NAME, jsonKeyName)) {
+                    continue;
+                }
+
+                // Json 中的键名
+                String propertyName = StrUtil.isBlank(jsonKeyName) ? field.getName() : jsonKeyName;
+                String comment = resolveFieldComment(field);
+                if (StrUtil.isNotBlank(comment)) {
+                    node.addComment(propertyName, comment);
+                }
+
+                PsiType fieldType = field.getType();
+                if (isNonJdkType(fieldType)) {
+                    PsiClass fieldClass = PsiTypesUtil.getPsiClass(fieldType);
+                    if (canRecurse(fieldClass)) {
+                        node.addObjectField(propertyName, buildCommentNode(fieldClass, serializationState, visitedClasses));
+                    }
+
+                } else if (isCollectionOrArray(fieldType)) {
+                    PsiClass elementClass = getGenericTypeOfCollection(project, fieldType);
+                    if (canRecurse(elementClass) && isNonJdkType(PsiTypesUtil.getClassType(elementClass))) {
+                        node.addListField(propertyName, buildCommentNode(elementClass, serializationState, visitedClasses));
+                    }
+                }
+            }
+        } finally {
+            if (StrUtil.isNotBlank(qualifiedName)) {
+                visitedClasses.remove(qualifiedName);
+            }
+        }
+
+        return node;
+    }
+
+    /**
+     * 是否还能继续向下解析字段（枚举、注解没有可序列化的实例字段）
+     */
+    private static boolean canRecurse(PsiClass psiClass) {
+        return Objects.nonNull(psiClass) && !psiClass.isEnum() && !psiClass.isAnnotationType();
     }
 
     private static Object getDefaultValueWithAnnotation(PsiField psiField, PsiType psiType, SerializationState serializationState) {

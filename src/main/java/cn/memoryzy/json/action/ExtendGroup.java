@@ -33,15 +33,16 @@ public class ExtendGroup extends DumbAwareBaseActionGroup {
     @Override
     public AnAction @NotNull [] getChildren(@Nullable AnActionEvent e) {
         List<AnAction> actions = new ArrayList<>();
+        if (PlatformUtil.hasJavaEnvironment(getEventProject(e))) {
+            actions.add(Separator.create());
+            actions.add(ActionHolder.Extend.FILL_JSON_COMMENT_FROM_CLASS_ACTION);
+            actions.add(Separator.create());
+        }
+
         actions.add(ActionHolder.Extend.EXPAND_ALL_NESTED_JSON_ACTION);
         actions.add(Separator.create());
         actions.add(ActionHolder.Extend.CONVERT_ALL_READABLE_TIME_ACTION);
         actions.add(ActionHolder.Extend.CONVERT_ALL_TIMESTAMP_ACTION);
-
-        if (PlatformUtil.hasJavaEnvironment(getEventProject(e))) {
-            // actions.add(Separator.create());
-            // actions.add(ActionHolder.FILL_COMMENT_FROM_JAVA_ACTION);
-        }
 
         return actions.toArray(new AnAction[0]);
     }
@@ -54,7 +55,7 @@ public class ExtendGroup extends DumbAwareBaseActionGroup {
                 ConvertAllReadableTimeAction.containsSpecialType(dataContext)
                         || ConvertAllTimestampAction.containsSpecialType(dataContext)
                         || ExpandAllNestedJsonAction.containsSpecialType(dataContext)
-                        // || FillCommentFromJavaAction.hasJavaEnvironment(project)
+                        || PlatformUtil.hasJavaEnvironment(project)
         );
     }
 
