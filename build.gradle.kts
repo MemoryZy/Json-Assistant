@@ -7,12 +7,10 @@ fun environment(key: String) = providers.environmentVariable(key)
 
 buildscript {
     repositories {
-        maven {
-            setUrl("https://maven.aliyun.com/repository/public/")
-            setUrl("https://maven.aliyun.com/nexus/content/groups/public/")
-            setUrl("https://plugins.gradle.org/m2/")
-            setUrl("https://oss.sonatype.org/content/repositories/snapshots/")
-        }
+        maven("https://maven.aliyun.com/repository/public/")
+        maven("https://maven.aliyun.com/nexus/content/groups/public/")
+        maven("https://plugins.gradle.org/m2/")
+        maven("https://oss.sonatype.org/content/repositories/snapshots/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -35,13 +33,11 @@ version = properties("pluginVersion").get()
 
 // Configure project's dependencies
 repositories {
-    maven {
-        setUrl("https://maven.aliyun.com/nexus/content/groups/public/")
-        setUrl("https://oss.sonatype.org/content/repositories/snapshots/")
-        setUrl("https://maven.aliyun.com/repository/central")
-        setUrl("https://maven.aliyun.com/repository/public")
-        setUrl("https://maven.aliyun.com/repository/gradle-plugin")
-    }
+    maven("https://maven.aliyun.com/nexus/content/groups/public/")
+    maven("https://oss.sonatype.org/content/repositories/snapshots/")
+    maven("https://maven.aliyun.com/repository/central")
+    maven("https://maven.aliyun.com/repository/public")
+    maven("https://maven.aliyun.com/repository/gradle-plugin")
     mavenCentral()
     gradlePluginPortal()
 }
