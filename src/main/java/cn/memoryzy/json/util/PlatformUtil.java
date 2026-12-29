@@ -245,12 +245,20 @@ public class PlatformUtil {
     }
 
     /**
-     * 部分平台没有内嵌 Chromium，例如 DataGrip
+     * 部分平台没有内嵌 Chromium，例如 DataGrip；
+     * 2026.2 起 JCEF 由内置的 Web Browser (JCEF) 插件提供，插件缺失或被禁用时相关类无法加载，
+     * 这里统一按“不支持”处理，由调用方回退到系统浏览器，避免抛出 {@link NoClassDefFoundError}
      *
      * @return 是否支持打开HTMLEditor
      */
     public static boolean canBrowseInHTMLEditor() {
-        return JBCefApp.isSupported();
+        try {
+            return JBCefApp.isSupported();
+        } catch (Throwable e) {
+            // NoClassDefFoundError：JCEF 模块不可用
+            LOG.warn("JCEF is not available, fallback to the system browser", e);
+            return false;
+        }
     }
 
     /**
@@ -369,15 +377,20 @@ public class PlatformUtil {
         Map<String, String> parameters = darkTheme ? Map.of("theme", "dark") : Map.of("theme", "light");
         url = com.intellij.util.Urls.newFromEncoded(url).addParameters(parameters).toExternalForm();
 
-        if (PlatformUtil.canBrowseInHTMLEditor() && useHtmlEditor) {
-            String timeoutContent = loadText("html", "Timeout.html")
-                    .replace("__THEME__", darkTheme ? "theme-dark" : "")
-                    .replace("__TITLE__", JsonAssistantBundle.messageOnSystem("open.html.timeout.title"))
-                    .replace("__MESSAGE__", JsonAssistantBundle.messageOnSystem("open.html.timeout.message"))
-                    .replace("__ACTION__", JsonAssistantBundle.messageOnSystem("open.html.timeout.action", url));
+        if (useHtmlEditor && canBrowseInHTMLEditor()) {
+            try {
+                String timeoutContent = loadText("html", "Timeout.html")
+                        .replace("__THEME__", darkTheme ? "theme-dark" : "")
+                        .replace("__TITLE__", JsonAssistantBundle.messageOnSystem("open.html.timeout.title"))
+                        .replace("__MESSAGE__", JsonAssistantBundle.messageOnSystem("open.html.timeout.message"))
+                        .replace("__ACTION__", JsonAssistantBundle.messageOnSystem("open.html.timeout.action", url));
 
-            HTMLEditorProvider.openEditor(project, JsonAssistantBundle.messageOnSystem("open.html.quick.start.title"), url, timeoutContent);
-            return;
+                HTMLEditorProvider.openEditor(project, JsonAssistantBundle.messageOnSystem("open.html.quick.start.title"), url, timeoutContent);
+                return;
+            } catch (Throwable e) {
+                // HTMLEditor 依赖 JCEF，个别 IDE 上可能初始化失败，回退到系统浏览器
+                LOG.warn("Failed to open the HTML editor, fallback to the system browser", e);
+            }
         }
 
         BrowserUtil.browse(url);

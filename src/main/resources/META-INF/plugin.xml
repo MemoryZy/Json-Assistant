@@ -22,6 +22,9 @@
     <depends optional="true" config-file="optional/plugin-yaml.xml">org.jetbrains.plugins.yaml</depends>
     <depends optional="true" config-file="optional/plugin-properties.xml">com.intellij.properties</depends>
     <depends optional="true" config-file="optional/plugin-xdebugger.xml">com.intellij.modules.xdebugger</depends>
+    <!-- 2026.2 起 JCEF 由内置的 Web Browser (JCEF) 插件提供，不再属于平台核心，使用 JCEF API 必须显式依赖；
+         该别名自 2025.3.1 起才有，低版本 IDE 需保持可选，缺失时回退到系统浏览器 -->
+    <depends optional="true" config-file="optional/plugin-jcef.xml">com.intellij.modules.jcef</depends>
 
     <resource-bundle>messages.JsonAssistantBundle</resource-bundle>
 
