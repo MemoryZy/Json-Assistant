@@ -84,7 +84,10 @@ public class SearchFieldWithHistory extends ExtendableTextField {
     }
 
     /**
-     * 应用一条查询语法模板：填入默认表达式、高亮占位符并直接执行一次查询
+     * 应用一条查询语法模板：填入默认表达式并高亮占位符，但不执行查询
+     * <p>
+     * 示例中的字段名未必与当前 JSON 匹配，直接执行会在结果区报错，因此只填入文本，
+     * 由用户确认或修改占位符后再按回车执行。
      *
      * @param template 查询语法模板（占位符书写格式为 {#名称:默认值#}）
      */
@@ -92,11 +95,6 @@ public class SearchFieldWithHistory extends ExtendableTextField {
         if (StrUtil.isBlank(template)) return;
 
         placeholderSupport.apply(QuerySyntaxTemplate.of(template));
-        String text = getText();
-        if (predicate.test(text)) {
-            // 添加历史记录
-            addHistory(text);
-        }
     }
 
     private void showPopup() {

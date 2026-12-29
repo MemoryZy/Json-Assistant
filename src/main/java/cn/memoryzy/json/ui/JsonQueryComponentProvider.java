@@ -152,7 +152,9 @@ public class JsonQueryComponentProvider implements Disposable, EditorColorsListe
     }
 
     /**
-     * 应用一条查询语法示例：填入查询框（占位符高亮）、执行查询并写入历史记录
+     * 应用一条查询语法示例：填入查询框并高亮占位符，不执行查询
+     * <p>
+     * 示例的字段名未必与当前 JSON 匹配，执行会报错，故由用户修改后手动回车执行。
      *
      * @param template 查询语法模板
      */
