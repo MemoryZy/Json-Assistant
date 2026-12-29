@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 新增横向表格工具窗口，可在底部窗口以表格形式查看 JSON，并优化表格视图样式。
+- 新增 `Json 注释填充` 功能，可选择项目中的 Java 类，用字段的 Javadoc、`@ApiModelProperty`、`@Schema` 注释填充当前 JSON，结果以 JSON5 输出到新标签页。
+- JSON 查询工具窗口新增 `查询语法示例` 按钮，按当前查询语言展示常用的 JSONPath 与 JMESPath 语法，占位符可直接编辑。
+- 修复在 2026.2 及之后的 IDE 中点击「使用指南」报 `JBCefApp` 类缺失的问题，JCEF 不可用时改为在浏览器中打开。
 - 将 `Bulk KV Lines` 转换为 JSON 时，超过 15 位的数字按字符串处理，避免超长数值丢失精度。
 - 新增 `Bulk KV Lines` 转 JSON（字符串类型）入口，转换结果中的值均按字符串处理。
 - `JSON` 转换为 `Bulk KV Lines` 时，字符串值不再额外加双引号（仅转义换行与制表符），可直接粘贴到 Postman 等工具使用。
@@ -13,6 +17,10 @@
 - 历史记录拖入主编辑器时，标签页显示记录自身的名称。
 - 优化插件样式。
 - 用户体验优化与改进。
+- Added a horizontal table tool window that displays JSON as a table at the bottom, and improved the table view style.
+- Added the Fill Json Comments feature, which fills the current JSON with field comments (Javadoc, @ApiModelProperty, @Schema) from a selected Java class and outputs the result as JSON5 in a new tab.
+- Added a Query Syntax Examples button to the JSON query tool window, showing common JSONPath or JMESPath syntax for the current query language, with editable placeholders.
+- Fixed the `NoClassDefFoundError: JBCefApp` error when clicking the quick start link in 2026.2 and later IDEs; the link now opens in the browser when JCEF is unavailable.
 - When converting `Bulk KV Lines` to JSON, numbers longer than 15 digits are treated as strings to avoid precision loss.
 - Added a Bulk KV Lines to JSON (String type) entry that keeps all values as strings.
 - When converting JSON to Bulk KV Lines, string values are no longer wrapped in double quotes (only line breaks and tabs are escaped), so the result can be pasted into tools such as Postman directly.

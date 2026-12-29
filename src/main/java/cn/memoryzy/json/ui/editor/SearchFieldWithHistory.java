@@ -2,6 +2,7 @@ package cn.memoryzy.json.ui.editor;
 
 import cn.hutool.core.util.StrUtil;
 import cn.memoryzy.json.bundle.JsonAssistantBundle;
+import cn.memoryzy.json.model.query.QuerySyntaxTemplate;
 import com.intellij.icons.AllIcons;
 import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.openapi.keymap.KeymapUtil;
@@ -40,6 +41,11 @@ public class SearchFieldWithHistory extends ExtendableTextField {
      */
     private final Supplier<String> propertySupplier;
 
+    /**
+     * 语法示例的占位符支持（IDEA 实时模板效果）
+     */
+    private final TextFieldPlaceholderSupport placeholderSupport = new TextFieldPlaceholderSupport(this);
+
 
     public SearchFieldWithHistory(Project project, Predicate<String> predicate, Supplier<String> propertySupplier) {
         addExtension(new SearchExtension());
@@ -56,6 +62,8 @@ public class SearchFieldWithHistory extends ExtendableTextField {
     protected boolean processKeyBinding(KeyStroke ks, KeyEvent e, int condition, boolean pressed) {
         if (e.getKeyCode() == KeyEvent.VK_ENTER && pressed) {
             String text = getText();
+            // 已执行查询，占位符高亮不再需要
+            placeholderSupport.clear();
             if (predicate.test(text)) {
                 // 添加历史记录
                 addHistory(text);
@@ -75,6 +83,22 @@ public class SearchFieldWithHistory extends ExtendableTextField {
         return this;
     }
 
+    /**
+     * 应用一条查询语法模板：填入默认表达式、高亮占位符并直接执行一次查询
+     *
+     * @param template 查询语法模板（占位符书写格式为 {#名称:默认值#}）
+     */
+    public void applyTemplate(String template) {
+        if (StrUtil.isBlank(template)) return;
+
+        placeholderSupport.apply(QuerySyntaxTemplate.of(template));
+        String text = getText();
+        if (predicate.test(text)) {
+            // 添加历史记录
+            addHistory(text);
+        }
+    }
+
     private void showPopup() {
         JBPopupFactory.getInstance()
                 .createPopupChooserBuilder(getHistory())
@@ -82,6 +106,7 @@ public class SearchFieldWithHistory extends ExtendableTextField {
                 .setResizable(false)
                 .setRequestFocus(true)
                 .setItemChosenCallback(item -> {
+                    placeholderSupport.clear();
                     setText(item);
                     IdeFocusManager.getGlobalInstance().requestFocus(this, false);
                 })

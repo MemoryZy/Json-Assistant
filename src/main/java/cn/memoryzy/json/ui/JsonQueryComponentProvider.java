@@ -2,6 +2,7 @@ package cn.memoryzy.json.ui;
 
 import cn.hutool.core.util.StrUtil;
 import cn.memoryzy.json.JsonAssistantPlugin;
+import cn.memoryzy.json.action.query.QuerySyntaxAction;
 import cn.memoryzy.json.action.query.ShowOriginalTextAction;
 import cn.memoryzy.json.action.query.SwitchAction;
 import cn.memoryzy.json.bundle.JsonAssistantBundle;
@@ -112,6 +113,8 @@ public class JsonQueryComponentProvider implements Disposable, EditorColorsListe
         SimpleActionGroup actionGroup = new SimpleActionGroup();
         actionGroup.add(new SwitchAction(queryState, this));
         actionGroup.add(new ShowOriginalTextAction(queryState, this));
+        // 当前查询语言下的高频语法示例
+        actionGroup.add(new QuerySyntaxAction(queryState, this));
 
         ActionToolbar toolbar = ActionManager.getInstance().createActionToolbar(ActionPlaces.TOOLBAR, actionGroup, false);
         toolbar.setTargetComponent(windowPanel);
@@ -148,6 +151,17 @@ public class JsonQueryComponentProvider implements Disposable, EditorColorsListe
         return splitter;
     }
 
+    /**
+     * 应用一条查询语法示例：填入查询框（占位符高亮）、执行查询并写入历史记录
+     *
+     * @param template 查询语法模板
+     */
+    public void applyQueryExample(String template) {
+        if (StrUtil.isBlank(template)) return;
+
+        searchField.applyTemplate(template);
+        requestFocusOnComponent();
+    }
 
     private boolean evaluate(String path) {
         String docText = docEditor.getDocument().getText();
